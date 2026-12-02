@@ -86,3 +86,45 @@ export const createBooking = async (
 
   return result.rows[0];
 };
+
+export const findBookingForUpdate = async (client, bookingId) => {
+  const result = await client.query(
+    "SELECT * FROM bookings WHERE id = $1 FOR UPDATE",
+    [bookingId],
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const restoreEventSeats = async (client, eventId, quantity) => {
+  const result = await client.query(
+    `UPDATE events
+    SET
+      seats_remaining = seats_remaining + $1,
+      status = CASE
+        WHEN status = 'cancelled' THEN 'cancelled'
+        ELSE 'on_sale'
+      END
+    WHERE id = $2
+      AND seats_remaining + $1 <= capacity
+    RETURNING *`,
+    [quantity, eventId],
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const cancelBookingRecord = async (client, bookingId) => {
+  const result = await client.query(
+    `UPDATE bookings
+    SET
+      status = 'cancelled',
+      cancelled_at = NOW()
+    WHERE id = $1
+      AND status = 'confirmed'
+    RETURNING *`,
+    [bookingId],
+  );
+
+  return result.rows[0] ?? null;
+};

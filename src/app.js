@@ -1,4 +1,8 @@
 import express from "express";
+import swaggerUi from "swagger-ui-express";
+import fs from "node:fs";
+import YAML from "yaml";
+
 import eventsRouter from "./routes/events.routes.js";
 import {
   bookingsRouter,
@@ -6,10 +10,23 @@ import {
 } from "./routes/bookings.routes.js";
 import { BookingError } from "./services/bookings.service.js";
 
+// Load and parse the OpenAPI specification.
+const openApiDocument = YAML.parse(
+  fs.readFileSync(new URL("../docs/openapi.yaml", import.meta.url), "utf8"),
+);
+
 const app = express();
 
 // Parse incoming JSON request bodies.
 app.use(express.json());
+
+// Interactive API documentation.
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+
+// Raw OpenAPI specification as JSON.
+app.get("/openapi.json", (req, res) => {
+  res.json(openApiDocument);
+});
 
 // Event routes.
 app.use("/events", eventsRouter);
@@ -17,7 +34,7 @@ app.use("/events", eventsRouter);
 // Event booking routes.
 app.use("/events", eventBookingsRouter);
 
-// Booking cancellation routes.
+// Booking routes.
 app.use("/bookings", bookingsRouter);
 
 // Handle unknown routes.

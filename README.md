@@ -403,7 +403,7 @@ Event-Ticket-Booking-API/
 
 ## Author
 
-*NDONWI ASHLEY CHEO**
+*Ndonwi Ashley Cheo**
 
 Software Engineer
 

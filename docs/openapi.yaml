@@ -637,6 +637,7 @@ components:
           example: The requested resource could not be processed.
         details:
           type: array
+          maxItems: 4
           description: Validation issue details returned by Zod.
           items:
             type: object

@@ -1,5 +1,10 @@
 import express from "express";
 import eventsRouter from "./routes/events.routes.js";
+import {
+  bookingsRouter,
+  eventBookingsRouter,
+} from "./routes/bookings.routes.js";
+import { BookingError } from "./services/bookings.service.js";
 
 const app = express();
 
@@ -9,6 +14,12 @@ app.use(express.json());
 // Event routes.
 app.use("/events", eventsRouter);
 
+// Event booking routes.
+app.use("/events", eventBookingsRouter);
+
+// Booking cancellation routes.
+app.use("/bookings", bookingsRouter);
+
 // Handle unknown routes.
 app.use((req, res) => {
   res.status(404).json({
@@ -17,11 +28,18 @@ app.use((req, res) => {
   });
 });
 
-// Handle unexpected errors.
+// Handle application errors.
 app.use((error, req, res, next) => {
+  if (error instanceof BookingError) {
+    return res.status(error.statusCode).json({
+      error: error.code,
+      message: error.message,
+    });
+  }
+
   console.error(error);
 
-  res.status(500).json({
+  return res.status(500).json({
     error: "INTERNAL_SERVER_ERROR",
     message: "An unexpected error occurred.",
   });

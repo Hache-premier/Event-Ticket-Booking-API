@@ -37,7 +37,12 @@ export const findEvents = async ({
   limit = 20,
 } = {}) => {
   const result = await query(
-    `SELECT *
+    `SELECT
+      *,
+      TO_CHAR(
+        starts_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+      ) AS cursor_starts_at
     FROM events
     WHERE (
       $1::timestamptz IS NULL

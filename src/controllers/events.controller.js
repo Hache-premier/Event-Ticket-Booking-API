@@ -99,13 +99,15 @@ export const getEventsController = async (req, res, next) => {
 
     const nextCursor = lastEvent
       ? {
-          starts_at: lastEvent.starts_at,
+          starts_at: lastEvent.cursor_starts_at,
           id: lastEvent.id,
         }
       : null;
 
+    const publicEvents = events.map(({ cursor_starts_at, ...event }) => event);
+
     return res.status(200).json({
-      data: events,
+      data: publicEvents,
       pagination: {
         limit: requestedLimit,
         count: events.length,

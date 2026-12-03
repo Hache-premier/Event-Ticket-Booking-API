@@ -61,7 +61,7 @@ It uses PostgreSQL transactions, conditional database updates, and concurrency-s
 **Other Tools:**
 
 - Git & GitHub
-- VS Code
+- Visual Studio Code
 - Ubuntu Linux
 - npm
 
@@ -123,7 +123,7 @@ Stores ticket reservation information, including:
 - Booking date
 - Cancellation date
 
-Database constraints, foreign keys, and indexes help maintain data integrity and improve query performance.
+Database constraints, foreign keys, and indices help maintain data integrity and improve query performance.
 
 ---
 
@@ -403,7 +403,7 @@ Event-Ticket-Booking-API/
 
 ## Author
 
-*Ndonwi Ashley Cheo**
+_Ndonwi Ashley Cheo_*
 
 Software Engineer
 

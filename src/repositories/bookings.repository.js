@@ -11,7 +11,12 @@ export const findBookingsByEventId = async (
   { afterBookedAt = null, afterId = null, limit = 20 } = {},
 ) => {
   const result = await query(
-    `SELECT *
+    `SELECT
+      *,
+      TO_CHAR(
+        booked_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+      ) AS cursor_booked_at
     FROM bookings
     WHERE event_id = $1
       AND (
@@ -31,7 +36,12 @@ export const findBookingsByCustomerId = async (
   { afterBookedAt = null, afterId = null, limit = 20 } = {},
 ) => {
   const result = await query(
-    `SELECT *
+    `SELECT
+      *,
+      TO_CHAR(
+        booked_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+      ) AS cursor_booked_at
     FROM bookings
     WHERE customer_id = $1
       AND (

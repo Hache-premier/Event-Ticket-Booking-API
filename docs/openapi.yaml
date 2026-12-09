@@ -3,13 +3,18 @@ openapi: 3.1.0
 info:
   title: Event Ticket Booking API
   version: 1.0.0
+  license:
+    name: ISC
+    identifier: ISC
   description: |
     REST API for creating events, managing ticket bookings,
     tracking available seats, and cancelling bookings.
 
 servers:
-  - url: http://localhost:3000
-    description: Local development server
+  - url: /
+    description: API server
+
+security: []
 
 tags:
   - name: Events

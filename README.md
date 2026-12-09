@@ -1,16 +1,24 @@
 # Event Ticket Booking API
 
-> A transactional REST API built with Node.js, Express 5, and PostgreSQL that allows event organisers to create events, customers to book tickets, and users to retrieve or cancel bookings while maintaining accurate seat availability and preventing overselling.
+> A transactional REST API built with Node.js, Express 5, and PostgreSQL.
+> It lets event organisers create events and customers book or cancel tickets
+> while maintaining accurate seat availability and preventing overselling.
 
 ---
 
 ## Problem Statement
 
-Managing event registrations and ticket reservations requires accurate tracking of available seats. When multiple customers attempt to book tickets simultaneously, poorly designed systems can accidentally reserve more tickets than an event's actual capacity.
+Managing event registrations and ticket reservations requires accurate tracking
+of available seats. When multiple customers attempt to book tickets
+simultaneously, poorly designed systems can accidentally reserve more tickets
+than an event's actual capacity.
 
-This project addresses that challenge by building a RESTful API that manages events, customers, and bookings while maintaining database consistency.
+This project addresses that challenge by building a RESTful API that manages
+events, customers, and bookings while maintaining database consistency.
 
-It uses PostgreSQL transactions, conditional database updates, and concurrency-safe booking operations to prevent overselling and ensure that cancelled bookings restore the available seats.
+It uses PostgreSQL transactions, conditional database updates, and
+concurrency-safe booking operations to prevent overselling and ensure that
+cancelled bookings restore the available seats.
 
 ---
 
@@ -123,7 +131,8 @@ Stores ticket reservation information, including:
 - Booking date
 - Cancellation date
 
-Database constraints, foreign keys, and indices help maintain data integrity and improve query performance.
+Database constraints, foreign keys, and indices help maintain data integrity
+and improve query performance.
 
 ---
 
@@ -160,7 +169,8 @@ The project includes interactive API documentation powered by Swagger UI.
 
 `http://localhost:3000/openapi.json`
 
-Use Swagger UI to explore endpoints, review request and response schemas, and interact with the documented API.
+Use Swagger UI to explore endpoints, review request and response schemas, and
+interact with the documented API.
 
 ---
 
@@ -230,7 +240,8 @@ CREATE DATABASE event_ticket_booking
 OWNER event_ticket_booking_app;
 ```
 
-If the role or database already exists, do not create it again. Use your existing configuration.
+If the role or database already exists, do not create it again. Use your existing
+configuration.
 
 Exit PostgreSQL:
 
@@ -307,7 +318,8 @@ The tests cover:
 - Booking retrieval.
 - Cursor-based pagination.
 
-**Test database:** Automated tests use a separate PostgreSQL test database configured through `.env.test`. Keep it separate from your development database.
+**Test database:** Automated tests use a separate PostgreSQL test database
+configured through `.env.test`. Keep it separate from your development database.
 
 ---
 
@@ -372,7 +384,8 @@ Event-Ticket-Booking-API/
 ## What I Learned
 
 - How to build RESTful APIs using Node.js and Express.
-- How to structure backend applications using controllers, services, repositories, routes, and schemas.
+- How to structure backend applications using controllers, services,
+  repositories, routes, and schemas.
 - How to design and manage relational databases using PostgreSQL.
 - How to execute parameterized SQL queries using `pg`.
 - How database transactions maintain data consistency.
@@ -407,7 +420,8 @@ _Ndonwi Ashley Cheo_\*
 
 Software Engineer
 
-Cameroon | Passionate about software development, backend engineering, and continuously learning new technologies.
+Cameroon | Passionate about software development, backend engineering, and
+continuously learning new technologies.
 
 ---
 

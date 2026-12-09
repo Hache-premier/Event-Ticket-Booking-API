@@ -19,14 +19,14 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO
-    events (
-        name,
-        venue,
-        starts_at,
-        capacity,
-        seats_remaining,
-        status
-    )
+events (
+    name,
+    venue,
+    starts_at,
+    capacity,
+    seats_remaining,
+    status
+)
 SELECT
     'Tech Innovation Summit' AS event_name,
     'Yaounde Conference Centre' AS venue,
@@ -43,14 +43,14 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO
-    events (
-        name,
-        venue,
-        starts_at,
-        capacity,
-        seats_remaining,
-        status
-    )
+events (
+    name,
+    venue,
+    starts_at,
+    capacity,
+    seats_remaining,
+    status
+)
 SELECT
     'Future Developers Conference' AS event_name,
     'Douala Grand Mall' AS venue,

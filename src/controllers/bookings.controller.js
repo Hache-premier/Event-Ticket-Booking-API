@@ -151,9 +151,10 @@ export const getEventBookingsController = async (req, res, next) => {
         }
       : null;
 
-    const publicBookings = bookings.map(
-      ({ cursor_booked_at, ...booking }) => booking,
-    );
+    const publicBookings = bookings.map(({ cursor_booked_at, ...booking }) => {
+      void cursor_booked_at;
+      return booking;
+    });
 
     return res.status(200).json({
       data: publicBookings,

@@ -47,6 +47,8 @@ app.use((req, res) => {
 
 // Handle application errors.
 app.use((error, req, res, next) => {
+  void next;
+
   if (error instanceof BookingError) {
     return res.status(error.statusCode).json({
       error: error.code,

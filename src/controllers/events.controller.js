@@ -104,7 +104,10 @@ export const getEventsController = async (req, res, next) => {
         }
       : null;
 
-    const publicEvents = events.map(({ cursor_starts_at, ...event }) => event);
+    const publicEvents = events.map(({ cursor_starts_at, ...event }) => {
+      void cursor_starts_at;
+      return event;
+    });
 
     return res.status(200).json({
       data: publicEvents,

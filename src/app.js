@@ -9,6 +9,7 @@ import {
   eventBookingsRouter,
 } from "./routes/bookings.routes.js";
 import { BookingError } from "./services/bookings.service.js";
+import { query } from "./db.js";
 
 // Load and parse the OpenAPI specification.
 const openApiDocument = YAML.parse(
@@ -19,6 +20,25 @@ const app = express();
 
 // Parse incoming JSON request bodies.
 app.use(express.json());
+
+// Check API and database availability.
+app.get("/health", async (req, res) => {
+  try {
+    await query("SELECT 1");
+
+    return res.status(200).json({
+      status: "ok",
+      database: "connected",
+    });
+  } catch (error) {
+    console.error("Health check failed:", error);
+
+    return res.status(503).json({
+      status: "error",
+      database: "disconnected",
+    });
+  }
+});
 
 // Interactive API documentation.
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));

@@ -1,0 +1,670 @@
+openapi: 3.1.0
+
+info:
+  title: Event Ticket Booking API
+  version: 1.0.0
+  license:
+    name: ISC
+    identifier: ISC
+  description: |
+    REST API for creating events, managing ticket bookings,
+    tracking available seats, and cancelling bookings.
+
+servers:
+  - url: /
+    description: API server
+
+security: []
+
+tags:
+  - name: Events
+    description: Create and retrieve events.
+  - name: Bookings
+    description: Create, retrieve, list, and cancel bookings.
+
+paths:
+  /events:
+    post:
+      tags:
+        - Events
+      summary: Create an event
+      description: Creates an event with its initial ticket capacity.
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEvent"
+            example:
+              name: JavaScript Developers Meetup
+              venue: Yaounde Conference Centre
+              starts_at: "2027-04-15T09:00:00+01:00"
+              capacity: 100
+      responses:
+        "201":
+          description: Event created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    get:
+      tags:
+        - Events
+      summary: List events
+      description: |
+        Returns events ordered by start time and ID in ascending order.
+        Uses cursor-based pagination.
+      operationId: listEvents
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Number of events to return. Defaults to 20.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: after
+          in: query
+          required: false
+          description: |
+            JSON-encoded cursor from the previous response's next_cursor.
+            Pass the cursor as a URL-encoded query parameter.
+          schema:
+            type: string
+          example: '{"starts_at":"2027-04-15T08:00:00.000000Z","id":"12"}'
+      responses:
+        "200":
+          description: Events retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+        "400":
+          description: Invalid limit or pagination cursor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                invalidLimit:
+                  value:
+                    error: INVALID_LIMIT
+                    message: Limit must be an integer between 1 and 100.
+                invalidCursor:
+                  value:
+                    error: INVALID_CURSOR
+                    message: The after parameter must contain a valid cursor.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /events/{id}:
+    get:
+      tags:
+        - Events
+      summary: Retrieve an event
+      operationId: getEvent
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Event retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+        "404":
+          description: Event not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: EVENT_NOT_FOUND
+                message: Event not found.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /events/{id}/bookings:
+    post:
+      tags:
+        - Bookings
+      summary: Create a booking
+      description: |
+        Reserves tickets for a customer.
+        Seat reservation and booking creation are performed
+        within a database transaction.
+      operationId: createBooking
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBooking"
+            example:
+              customer_id: 1
+              quantity: 2
+      responses:
+        "201":
+          description: Booking created successfully.
+          headers:
+            Location:
+              description: URL of the newly created booking.
+              schema:
+                type: string
+              example: /bookings/15
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          description: Invalid booking data or customer not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                validation:
+                  value:
+                    error: VALIDATION_ERROR
+                    details: []
+                invalidEventId:
+                  value:
+                    error: INVALID_EVENT_ID
+                    message: Event ID must be a positive integer.
+                customerNotFound:
+                  value:
+                    error: CUSTOMER_NOT_FOUND
+                    message: Customer not found.
+        "404":
+          description: Event not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: EVENT_NOT_FOUND
+                message: Event not found.
+        "409":
+          description: Event cancelled or insufficient seats.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                eventCancelled:
+                  value:
+                    error: EVENT_CANCELLED
+                    message: This event has been cancelled.
+                insufficientSeats:
+                  value:
+                    error: INSUFFICIENT_SEATS
+                    message: Not enough seats are available.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    get:
+      tags:
+        - Bookings
+      summary: List bookings for an event
+      description: |
+        Returns bookings for a specific event, ordered by booking time
+        and ID in descending order. Uses cursor-based pagination.
+      operationId: listEventBookings
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: limit
+          in: query
+          required: false
+          description: Number of bookings to return. Defaults to 20.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: after
+          in: query
+          required: false
+          description: |
+            JSON-encoded cursor from the previous response's next_cursor.
+            Pass the cursor as a URL-encoded query parameter.
+          schema:
+            type: string
+          example: '{"booked_at":"2027-04-15T08:30:00.000000Z","id":"15"}'
+      responses:
+        "200":
+          description: Event bookings retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingListResponse"
+        "400":
+          description: Invalid event ID, limit, or pagination cursor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                invalidEventId:
+                  value:
+                    error: INVALID_EVENT_ID
+                    message: Event ID must be a positive integer.
+                invalidLimit:
+                  value:
+                    error: INVALID_LIMIT
+                    message: Limit must be an integer between 1 and 100.
+                invalidCursor:
+                  value:
+                    error: INVALID_CURSOR
+                    message: The after parameter must contain a valid cursor.
+        "404":
+          description: Event not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: EVENT_NOT_FOUND
+                message: Event not found.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /bookings/{id}:
+    get:
+      tags:
+        - Bookings
+      summary: Retrieve a booking
+      operationId: getBooking
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Booking retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          description: Invalid booking ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: INVALID_BOOKING_ID
+                message: Booking ID must be a positive integer.
+        "404":
+          description: Booking not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: BOOKING_NOT_FOUND
+                message: Booking not found.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /bookings/{id}/cancel:
+    post:
+      tags:
+        - Bookings
+      summary: Cancel a booking
+      description: |
+        Cancels a confirmed booking and restores its reserved seats
+        within a database transaction.
+      operationId: cancelBooking
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Booking cancelled successfully. No response body.
+        "400":
+          description: Invalid booking ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: INVALID_BOOKING_ID
+                message: Booking ID must be a positive integer.
+        "404":
+          description: Booking not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: BOOKING_NOT_FOUND
+                message: Booking not found.
+        "409":
+          description: Booking already cancelled or cancellation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                alreadyCancelled:
+                  value:
+                    error: BOOKING_ALREADY_CANCELLED
+                    message: This booking has already been cancelled.
+                restorationFailed:
+                  value:
+                    error: SEAT_RESTORATION_FAILED
+                    message: Could not restore event seats.
+                cancellationFailed:
+                  value:
+                    error: BOOKING_CANCELLATION_FAILED
+                    message: Could not cancel this booking.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Positive PostgreSQL BIGINT identifier.
+      schema:
+        type: string
+        pattern: "^[1-9][0-9]*$"
+      example: "15"
+
+  schemas:
+    Event:
+      type: object
+      required:
+        - id
+        - name
+        - venue
+        - starts_at
+        - capacity
+        - seats_remaining
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+          description: PostgreSQL BIGINT identifier.
+          example: "1"
+        name:
+          type: string
+          maxLength: 150
+          example: JavaScript Developers Meetup
+        venue:
+          type: string
+          maxLength: 150
+          example: Yaounde Conference Centre
+        starts_at:
+          type: string
+          format: date-time
+          example: "2027-04-15T08:00:00.000Z"
+        capacity:
+          type: integer
+          minimum: 0
+          example: 100
+        seats_remaining:
+          type: integer
+          minimum: 0
+          example: 98
+        status:
+          type: string
+          enum:
+            - on_sale
+            - sold_out
+            - cancelled
+          example: on_sale
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-03T10:00:00.000Z"
+
+    Booking:
+      type: object
+      required:
+        - id
+        - event_id
+        - customer_id
+        - quantity
+        - status
+        - booked_at
+        - cancelled_at
+      properties:
+        id:
+          type: string
+          description: PostgreSQL BIGINT identifier.
+          example: "15"
+        event_id:
+          type: string
+          description: ID of the booked event.
+          example: "1"
+        customer_id:
+          type: string
+          description: ID of the customer who made the booking.
+          example: "1"
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+        status:
+          type: string
+          enum:
+            - confirmed
+            - cancelled
+          example: confirmed
+        booked_at:
+          type: string
+          format: date-time
+          example: "2027-04-15T08:30:00.000Z"
+        cancelled_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          example: null
+
+    CreateEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - venue
+        - starts_at
+        - capacity
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 150
+        starts_at:
+          type: string
+          format: date-time
+          description: ISO 8601 date-time including a timezone offset.
+          example: "2027-04-15T09:00:00+01:00"
+        capacity:
+          type: integer
+          minimum: 0
+
+    CreateBooking:
+      type: object
+      additionalProperties: false
+      required:
+        - customer_id
+        - quantity
+      properties:
+        customer_id:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+          description: Existing customer ID.
+          example: 1
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+
+    EventResponse:
+      type: object
+      required:
+        - data
+      properties:
+        message:
+          type: string
+          example: Event created successfully.
+        data:
+          $ref: "#/components/schemas/Event"
+
+    BookingResponse:
+      type: object
+      required:
+        - data
+      properties:
+        message:
+          type: string
+          example: Booking created successfully.
+        data:
+          $ref: "#/components/schemas/Booking"
+
+    EventListResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Event"
+        pagination:
+          $ref: "#/components/schemas/EventPagination"
+
+    BookingListResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Booking"
+        pagination:
+          $ref: "#/components/schemas/BookingPagination"
+
+    EventPagination:
+      type: object
+      required:
+        - limit
+        - count
+        - next_cursor
+      properties:
+        limit:
+          type: integer
+          example: 20
+        count:
+          type: integer
+          example: 2
+        next_cursor:
+          anyOf:
+            - $ref: "#/components/schemas/EventCursor"
+            - type: "null"
+
+    BookingPagination:
+      type: object
+      required:
+        - limit
+        - count
+        - next_cursor
+      properties:
+        limit:
+          type: integer
+          example: 20
+        count:
+          type: integer
+          example: 2
+        next_cursor:
+          anyOf:
+            - $ref: "#/components/schemas/BookingCursor"
+            - type: "null"
+
+    EventCursor:
+      type: object
+      required:
+        - starts_at
+        - id
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        id:
+          type: string
+          example: "12"
+
+    BookingCursor:
+      type: object
+      required:
+        - booked_at
+        - id
+      properties:
+        booked_at:
+          type: string
+          format: date-time
+        id:
+          type: string
+          example: "15"
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: The requested resource could not be processed.
+        details:
+          type: array
+          maxItems: 4
+          description: Validation issue details returned by Zod.
+          items:
+            type: object
+            additionalProperties: true
+
+  responses:
+    ValidationError:
+      description: Request body validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: VALIDATION_ERROR
+            details: []
+
+    InternalServerError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: INTERNAL_SERVER_ERROR
+            message: An unexpected error occurred.
